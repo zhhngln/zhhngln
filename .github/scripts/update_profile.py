@@ -21,6 +21,7 @@ LOGIN = os.environ.get("PROFILE_LOGIN", "zhhngln")
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 OVERRIDES = ROOT / ".github" / "profile-descriptions.json"
+WATCHED = ROOT / ".github" / "watched-repos.json"
 
 SHORTCODE = re.compile(r"(?<!\w):[a-z0-9_+\-]+:(?!\w)")
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")
@@ -157,13 +158,19 @@ def contributed_repos_search(max_pages_per_repo=40, lookback_days=400):
     1. List public repositories LOGIN contributed to (repositoriesContributedTo).
     2. In each, scan the most recent pull requests and keep those authored by LOGIN.
     """
-    repos, after = [], None
+    repos = json.loads(WATCHED.read_text()) if WATCHED.exists() else []
+    after = None
     while True:
-        conn = gql(CONTRIB_REPOS, login=LOGIN, after=after)["user"]["repositoriesContributedTo"]
+        try:
+            conn = gql(CONTRIB_REPOS, login=LOGIN, after=after)["user"]["repositoriesContributedTo"]
+        except Exception as e:  # noqa: BLE001
+            print(f"repositoriesContributedTo unavailable: {str(e)[:200]}", file=sys.stderr)
+            break
         repos += [n["nameWithOwner"] for n in conn["nodes"] if n and not n["isPrivate"]]
         if not conn["pageInfo"]["hasNextPage"]:
             break
         after = conn["pageInfo"]["endCursor"]
+    repos = list(dict.fromkeys(repos))
     cutoff = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     items = []
     for repo in repos:

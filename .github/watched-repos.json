@@ -1,0 +1,21 @@
+[
+  "Dolibarr/dolibarr",
+  "phpmyadmin/phpmyadmin",
+  "micropython/micropython",
+  "diesel-rs/diesel",
+  "longhorn/longhorn-engine",
+  "wal-g/wal-g",
+  "newsboat/newsboat",
+  "ueberdosis/tiptap",
+  "mamba-org/mamba",
+  "bufbuild/buf",
+  "pdm-project/pdm",
+  "knuckleswtf/scribe",
+  "benbjohnson/litestream",
+  "juicedata/juicefs",
+  "DioxusLabs/dioxus",
+  "sqlpage/SQLPage",
+  "kando-menu/kando",
+  "micropython/berkeley-db-1.xx",
+  "yorukot/superfile"
+]
