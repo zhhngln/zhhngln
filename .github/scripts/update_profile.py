@@ -153,13 +153,20 @@ def replace_section(text, name, body):
 
 def main():
     overrides = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
-    try:
-        items = rest_search()
-        source = "gh search prs"
-    except RuntimeError as e:
-        print(f"gh search prs failed ({e[:200]}); falling back to GraphQL search", file=sys.stderr)
-        items = graphql_search()
-        source = "graphql search"
+    errors = []
+    items = None
+    source = None
+    for name, fn in (("gh search prs", rest_search), ("graphql search", graphql_search)):
+        try:
+            items = fn()
+            source = name
+            break
+        except Exception as e:  # noqa: BLE001 - try the next data source
+            errors.append(f"{name}: {str(e)[:300]}")
+            print(f"{name} failed: {str(e)[:300]}", file=sys.stderr)
+    if items is None:
+        # Never rewrite the README from a failed lookup.
+        sys.exit("All searches failed; README left unchanged. " + " | ".join(errors))
     items = external_public(items)
     merged = [it for it in items if it["merged"]]
     opened = [it for it in items if it["open"]]
